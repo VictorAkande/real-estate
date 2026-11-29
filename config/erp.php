@@ -115,8 +115,8 @@ return [
     /*
     | Shared password for the tester accounts (tester.<role>@worlden.test).
     | When set, every deploy creates the testers with this password, or resets
-    | them to it. Leave it empty to stop deploys from creating testers.
+    | them to it. Set ERP_TESTER_PASSWORD= (empty) to stop deploys creating testers.
     */
-    'tester_password' => env('ERP_TESTER_PASSWORD'),
+    'tester_password' => env('ERP_TESTER_PASSWORD', 'Worlden@Test2026'),
 
 ];

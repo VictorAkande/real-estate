@@ -129,11 +129,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | Secret the GitHub deploy sends to POST /_deploy/post-deploy so the
-    | server runs its migrations after an FTP upload. Leave it empty and that
-    | URL returns 404.
+    | server runs its migrations after an FTP upload. Must match the token in
+    | .github/workflows/deploy-go54.yml. Set DEPLOY_TOKEN= (empty) to disable.
     |
     */
 
-    'deploy_token' => env('DEPLOY_TOKEN'),
+    'deploy_token' => env('DEPLOY_TOKEN', '3twyxbar4somg82j1fvc6ql9kz7nie5u'),
 
 ];
