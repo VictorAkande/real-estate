@@ -127,4 +127,41 @@ class ErpAuthTest extends TestCase
 
         $this->assertDatabaseHas('erp_staff', ['email' => 'victor@example.com', 'role' => 'md', 'is_active' => true]);
     }
+
+    public function test_tester_accounts_are_created_for_every_role_and_can_be_removed(): void
+    {
+        $real = Staff::factory()->role('md')->create(['email' => 'victor@example.com']);
+
+        $this->artisan('erp:testers')->assertSuccessful();
+
+        $testers = Staff::where('email', 'like', 'tester.%@worlden.test')->get();
+        $this->assertCount(count(config('erp.roles')), $testers);
+        $this->assertEqualsCanonicalizing(array_keys(config('erp.roles')), $testers->pluck('role')->all());
+        $this->assertTrue($testers->every->is_active);
+        $this->assertNotNull(Staff::where('email', 'tester.head-admin@worlden.test')->first());
+
+        // Running again resets passwords instead of duplicating accounts.
+        $before = Staff::where('email', 'tester.md@worlden.test')->value('password');
+        $this->artisan('erp:testers')->assertSuccessful();
+        $this->assertSame(count(config('erp.roles')) + 1, Staff::count());
+        $this->assertNotSame($before, Staff::where('email', 'tester.md@worlden.test')->value('password'));
+
+        $this->artisan('erp:testers --remove')
+            ->expectsConfirmation('Delete 10 tester accounts ending in @worlden.test? Their attendance, reports and queries are deleted too.', 'yes')
+            ->assertSuccessful();
+
+        $this->assertSame(1, Staff::count());
+        $this->assertTrue($real->fresh()->exists);
+    }
+
+    public function test_a_tester_can_sign_in_with_the_printed_password(): void
+    {
+        $this->artisan('erp:testers --domain=example.org')->assertSuccessful();
+
+        $staff = Staff::where('email', 'tester.accountant@example.org')->sole();
+        $staff->update(['password' => 'known-pass-123']);
+
+        $this->post('/erp/login', ['email' => 'tester.accountant@example.org', 'password' => 'known-pass-123'])->assertRedirect('/erp');
+        $this->assertAuthenticatedAs($staff, 'erp');
+    }
 }
