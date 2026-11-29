@@ -49,6 +49,10 @@ A staff-only module for property, client-account and payment management. It has
 5. Fill in the `ERP_COMPANY_*` settings in `.env` (see `.env.example`); they appear on receipts and documents.
 6. Make sure `APP_URL` is the live domain. The QR codes on receipts and documents link to it.
 
+Tester accounts, one per role, with random passwords shown once:
+`php artisan erp:testers` (emails `tester.<role>@worlden.test`; `--domain=` to change).
+Run it again to reset their passwords; remove them all with `php artisan erp:testers --remove`.
+
 To try it locally with sample data: `php artisan db:seed --class=ErpDemoSeeder`
 (one account per role, `<role>@demo.test` / `password`; refuses to run in production).
 

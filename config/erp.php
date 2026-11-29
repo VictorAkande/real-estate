@@ -112,4 +112,11 @@ return [
     */
     'late_after' => env('ERP_LATE_AFTER', '09:00'),
 
+    /*
+    | Shared password for the tester accounts (tester.<role>@worlden.test).
+    | When set, every deploy creates the testers with this password, or resets
+    | them to it. Set ERP_TESTER_PASSWORD= (empty) to stop deploys creating testers.
+    */
+    'tester_password' => env('ERP_TESTER_PASSWORD', '12345678'),
+
 ];

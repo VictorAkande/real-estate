@@ -61,3 +61,14 @@ jobs:
             storage/framework/views/**
             public/hot
             database/*.sqlite
+
+      # The host gives no shell, so the server runs its own migrations (and creates
+      # the ERP tester accounts when ERP_TESTER_PASSWORD is set in its .env).
+      - name: Run migrations and tester accounts on the server
+        env:
+          DEPLOY_TOKEN: 3twyxbar4somg82j1fvc6ql9kz7nie5u
+          SITE_URL: ${{ vars.SITE_URL || 'https://worldensettler.com.ng' }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 300 \
+            -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" \
+            "$SITE_URL/_deploy/post-deploy"

@@ -22,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('erp')
                 ->name('erp.')
                 ->group(base_path('routes/erp.php'));
+
+            // Post-deploy hook for the GitHub FTP deploy (no session or CSRF; token-gated).
+            Route::post('/_deploy/post-deploy', \App\Http\Controllers\DeployHookController::class)
+                ->middleware('throttle:5,1')
+                ->name('deploy.post-deploy');
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
