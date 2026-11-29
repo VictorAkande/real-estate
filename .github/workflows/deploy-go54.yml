@@ -41,7 +41,7 @@ jobs:
         with:
           server: ftp.worldensettler.com.ng
           username: akandevictor@worldensettler.com.ng
-          password: Okikiola1994@
+          password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp
           port: 21
           server-dir: /
@@ -61,3 +61,18 @@ jobs:
             storage/framework/views/**
             public/hot
             database/*.sqlite
+
+      # The host gives no shell, so the server runs its own migrations (and creates
+      # the ERP tester accounts when ERP_TESTER_PASSWORD is set in its .env).
+      - name: Run migrations and tester accounts on the server
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://worldensettler.com.ng' }}
+        run: |
+          if [ -z "$DEPLOY_TOKEN" ]; then
+            echo "::warning::DEPLOY_TOKEN secret is not set; skipping migrations and tester accounts."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 300 \
+            -X POST -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" \
+            "$SITE_URL/_deploy/post-deploy"

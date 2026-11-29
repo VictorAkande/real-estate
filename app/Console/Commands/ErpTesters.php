@@ -9,12 +9,14 @@ use Illuminate\Support\Str;
 /**
  * Creates one tester account per ERP role, each with a strong random password
  * that is shown once. Run it again to reset the testers' passwords, and with
- * --remove to delete them when testing is done.
+ * --remove to delete them when testing is done. --password gives every tester
+ * that one password instead (the deploy hook uses ERP_TESTER_PASSWORD).
  */
 class ErpTesters extends Command
 {
     protected $signature = 'erp:testers
         {--domain=worlden.test : Email domain for the tester accounts}
+        {--password= : Give every tester this password instead of random ones}
         {--remove : Delete all tester accounts instead of creating them}';
 
     protected $description = 'Create (or remove) one Worlden Settlers ERP tester account per role';
@@ -44,11 +46,19 @@ class ErpTesters extends Command
             return self::SUCCESS;
         }
 
+        $shared = (string) $this->option('password');
+
+        if ($shared !== '' && strlen($shared) < 10) {
+            $this->error('The tester password must be at least 10 characters.');
+
+            return self::FAILURE;
+        }
+
         $rows = [];
 
         foreach (Staff::roles() as $role => $label) {
             $email = 'tester.'.str_replace('_', '-', $role).'@'.$domain;
-            $password = Str::password(14, symbols: false);
+            $password = $shared !== '' ? $shared : Str::password(14, symbols: false);
 
             $staff = Staff::firstOrNew(['email' => $email]);
             $staff->fill([
