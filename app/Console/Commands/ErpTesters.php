@@ -48,8 +48,8 @@ class ErpTesters extends Command
 
         $shared = (string) $this->option('password');
 
-        if ($shared !== '' && strlen($shared) < 10) {
-            $this->error('The tester password must be at least 10 characters.');
+        if ($shared !== '' && strlen($shared) < 8) {
+            $this->error('The tester password must be at least 8 characters.');
 
             return self::FAILURE;
         }

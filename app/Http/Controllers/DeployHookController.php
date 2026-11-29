@@ -38,7 +38,7 @@ class DeployHookController extends Controller
             // The command's output lists the password, so it is not returned here.
             $result['testers'] = Artisan::call('erp:testers', ['--password' => $password]) === 0
                 ? 'ok: one tester.<role>@worlden.test per role, password from ERP_TESTER_PASSWORD'
-                : 'failed: ERP_TESTER_PASSWORD must be at least 10 characters';
+                : 'failed: ERP_TESTER_PASSWORD must be at least 8 characters';
         }
 
         $ok = $migrateExit === 0 && ! str_starts_with($result['testers'], 'failed');

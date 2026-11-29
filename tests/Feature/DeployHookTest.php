@@ -40,18 +40,18 @@ class DeployHookTest extends TestCase
 
     public function test_creates_testers_for_every_role_and_never_returns_the_password(): void
     {
-        config(['app.deploy_token' => 'right-token', 'erp.tester_password' => 'tester-pass-2026']);
+        config(['app.deploy_token' => 'right-token', 'erp.tester_password' => '12345678']);
 
         $response = $this->postJson(self::URL, [], ['X-Deploy-Token' => 'right-token'])->assertOk();
 
-        $this->assertStringNotContainsString('tester-pass-2026', $response->getContent());
+        $this->assertStringNotContainsString('12345678', $response->getContent());
         $this->assertSame(count(config('erp.roles')), Staff::where('email', 'like', 'tester.%@worlden.test')->count());
 
         // A second deploy resets rather than duplicates.
         $this->postJson(self::URL, [], ['X-Deploy-Token' => 'right-token'])->assertOk();
         $this->assertSame(count(config('erp.roles')), Staff::count());
 
-        $this->post('/erp/login', ['email' => 'tester.accountant@worlden.test', 'password' => 'tester-pass-2026'])
+        $this->post('/erp/login', ['email' => 'tester.accountant@worlden.test', 'password' => '12345678'])
             ->assertRedirect('/erp');
     }
 

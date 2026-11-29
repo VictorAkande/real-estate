@@ -117,6 +117,6 @@ return [
     | When set, every deploy creates the testers with this password, or resets
     | them to it. Set ERP_TESTER_PASSWORD= (empty) to stop deploys creating testers.
     */
-    'tester_password' => env('ERP_TESTER_PASSWORD', 'Worlden@Test2026'),
+    'tester_password' => env('ERP_TESTER_PASSWORD', '12345678'),
 
 ];
