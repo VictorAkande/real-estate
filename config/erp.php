@@ -31,6 +31,7 @@ return [
     | Prefixes for the numbers the system issues.
     */
     'numbering' => [
+        'staff' => 'WSP-ST-',
         'client' => 'WSP-CL-',
         'purchase' => 'WSP-SUB-',
         'receipt' => 'WSP-RCT-',
@@ -82,19 +83,33 @@ return [
 
         'reports.defaulters' => ['head_admin', 'manager', 'secretary', 'accountant'],
         'reports.sales' => ['head_admin', 'manager'],
+
+        // Human resources
+        'hr.view' => ['hr', 'head_admin'],
+        'attendance.view' => ['hr', 'head_admin', 'manager'],
+        'attendance.kiosk' => ['attendance'],
+        'staff_reports.review' => ['hr', 'head_admin', 'manager'],
+        'queries.issue' => ['hr', 'head_admin'],
+
+        // Site stock inventory. "stock.record" holders only see sites they supervise.
+        'stock.manage' => ['head_admin'],
+        'stock.record' => ['site_supervisor'],
     ],
 
     /*
-    | Features planned for the next phase, shown on the dashboards of roles
-    | whose own tools are not built yet.
+    | Roles that clock in/out and submit weekly reports. The Attendance role is a
+    | shared front-desk kiosk account, so it does neither itself.
     */
-    'coming_next' => [
-        'hr' => ['Staff records', 'Attendance records', 'Staff reports and queries'],
-        'site_supervisor' => ['Site stock: materials received, issued and in use'],
-        'attendance' => ['Staff sign-in and sign-out'],
-        'driver' => ['Driver records'],
-        'staff' => ['Attendance sign-in', 'Weekly reports', 'Query responses'],
-        'manager' => ['Staff weekly reports'],
-    ],
+    'attendance_roles' => ['accountant', 'hr', 'head_admin', 'site_supervisor', 'manager', 'staff', 'driver', 'secretary'],
+
+    /*
+    | Time zone for attendance dates and times. Times are stored in UTC.
+    */
+    'timezone' => env('ERP_TIMEZONE', 'Africa/Lagos'),
+
+    /*
+    | Staff who clock in after this time (24h, in the time zone above) are marked late.
+    */
+    'late_after' => env('ERP_LATE_AFTER', '09:00'),
 
 ];

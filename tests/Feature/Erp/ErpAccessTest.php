@@ -13,9 +13,10 @@ class ErpAccessTest extends TestCase
     public function test_every_role_has_a_dashboard(): void
     {
         foreach (array_keys(config('erp.roles')) as $role) {
-            $this->actingAs(Staff::factory()->role($role)->create(), 'erp')
-                ->get('/erp')
-                ->assertOk();
+            $response = $this->actingAs(Staff::factory()->role($role)->create(), 'erp')->get('/erp');
+
+            // The Attendance account is a front-desk kiosk and lands there instead.
+            $role === 'attendance' ? $response->assertRedirect('/erp/attendance/kiosk') : $response->assertOk();
         }
     }
 
@@ -61,9 +62,16 @@ class ErpAccessTest extends TestCase
         $this->assertTrue($can('head_admin', 'estates.manage'));
         $this->assertTrue($can('head_admin', 'broadcasts.send'));
 
-        foreach (['driver', 'attendance', 'staff', 'site_supervisor'] as $role) {
+        $this->assertTrue($can('attendance', 'attendance.kiosk'));
+        $this->assertTrue($can('site_supervisor', 'stock.record'));
+        $this->assertFalse($can('site_supervisor', 'stock.manage'));
+        $this->assertTrue($can('hr', 'queries.issue'));
+        $this->assertFalse($can('manager', 'queries.issue'));
+
+        $only = ['attendance' => ['attendance.kiosk'], 'site_supervisor' => ['stock.record'], 'driver' => [], 'staff' => []];
+        foreach ($only as $role => $allowed) {
             foreach (array_keys(config('erp.permissions')) as $ability) {
-                $this->assertFalse($can($role, $ability), "{$role} / {$ability}");
+                $this->assertSame(in_array($ability, $allowed, true), $can($role, $ability), "{$role} / {$ability}");
             }
         }
     }

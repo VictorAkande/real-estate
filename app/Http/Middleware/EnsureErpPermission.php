@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Usage: ->middleware('erp.can:payments.record')
+ * Usage: ->middleware('erp.can:payments.record'), or 'erp.can:a|b' for either.
  * Abilities and the roles allowed for each live in config/erp.php.
  */
 class EnsureErpPermission
@@ -17,7 +17,9 @@ class EnsureErpPermission
     {
         $staff = Auth::guard('erp')->user();
 
-        abort_unless($staff && $staff->allows($ability), 403, 'Your role does not have access to this page.');
+        $allowed = $staff && collect(explode('|', $ability))->contains(fn ($a) => $staff->allows($a));
+
+        abort_unless($allowed, 403, 'Your role does not have access to this page.');
 
         return $next($request);
     }

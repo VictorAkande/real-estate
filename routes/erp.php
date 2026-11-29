@@ -12,17 +12,22 @@
 */
 
 use App\Http\Controllers\Erp\AccountController;
+use App\Http\Controllers\Erp\AttendanceController;
 use App\Http\Controllers\Erp\AuthController;
 use App\Http\Controllers\Erp\BroadcastController;
 use App\Http\Controllers\Erp\ClientController;
 use App\Http\Controllers\Erp\DashboardController;
 use App\Http\Controllers\Erp\DocumentController;
 use App\Http\Controllers\Erp\EstateController;
+use App\Http\Controllers\Erp\HrController;
 use App\Http\Controllers\Erp\PaymentController;
 use App\Http\Controllers\Erp\PlotController;
 use App\Http\Controllers\Erp\PurchaseController;
 use App\Http\Controllers\Erp\ReportController;
+use App\Http\Controllers\Erp\SiteController;
 use App\Http\Controllers\Erp\StaffController;
+use App\Http\Controllers\Erp\StaffQueryController;
+use App\Http\Controllers\Erp\StaffReportController;
 use App\Http\Controllers\Erp\VerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -124,4 +129,55 @@ Route::middleware(['auth:erp', 'erp.active'])->group(function () {
     // Reports
     Route::get('reports/defaulters', [ReportController::class, 'defaulters'])->middleware('erp.can:reports.defaulters')->name('reports.defaulters');
     Route::get('reports/sales', [ReportController::class, 'sales'])->middleware('erp.can:reports.sales')->name('reports.sales');
+
+    // ---- Phase 2 ----------------------------------------------------------
+
+    // HR: staff records, managers and drivers
+    Route::middleware('erp.can:hr.view')->group(function () {
+        Route::get('hr/staff', [HrController::class, 'index'])->defaults('group', 'staff')->name('hr.staff');
+        Route::get('hr/managers', [HrController::class, 'index'])->defaults('group', 'managers')->name('hr.managers');
+        Route::get('hr/drivers', [HrController::class, 'index'])->defaults('group', 'drivers')->name('hr.drivers');
+        Route::get('hr/staff/{staff}', [HrController::class, 'show'])->name('hr.show');
+    });
+
+    // Attendance
+    Route::post('attendance/clock', [AttendanceController::class, 'clock'])->name('attendance.clock');
+    Route::get('attendance', [AttendanceController::class, 'index'])->middleware('erp.can:attendance.view')->name('attendance.index');
+    Route::middleware('erp.can:attendance.kiosk')->group(function () {
+        Route::get('attendance/kiosk', [AttendanceController::class, 'kiosk'])->name('attendance.kiosk');
+        Route::post('attendance/kiosk', [AttendanceController::class, 'kioskStore'])->middleware('throttle:30,1')->name('attendance.kiosk.store');
+    });
+
+    // Site stock inventory. Supervisors see only the sites they supervise (checked in the controller).
+    Route::get('sites', [SiteController::class, 'index'])->name('sites.index')->middleware('erp.can:stock.record|stock.manage');
+    Route::middleware('erp.can:stock.manage')->group(function () {
+        Route::get('sites/create', [SiteController::class, 'create'])->name('sites.create');
+        Route::post('sites', [SiteController::class, 'store'])->name('sites.store');
+        Route::get('sites/{site}/edit', [SiteController::class, 'edit'])->name('sites.edit');
+        Route::put('sites/{site}', [SiteController::class, 'update'])->name('sites.update');
+        Route::put('materials/{material}', [SiteController::class, 'updateMaterial'])->name('materials.update');
+    });
+    Route::middleware('erp.can:stock.record|stock.manage')->group(function () {
+        Route::get('sites/{site}', [SiteController::class, 'show'])->name('sites.show');
+        Route::post('sites/{site}/movements', [SiteController::class, 'storeMovement'])->name('sites.movements.store');
+        Route::get('materials', [SiteController::class, 'materials'])->name('materials.index');
+        Route::post('materials', [SiteController::class, 'storeMaterial'])->name('materials.store');
+    });
+
+    // Weekly staff reports
+    Route::get('my-reports', [StaffReportController::class, 'mine'])->name('staff-reports.mine');
+    Route::post('my-reports', [StaffReportController::class, 'store'])->name('staff-reports.store');
+    Route::get('staff-reports', [StaffReportController::class, 'index'])->middleware('erp.can:staff_reports.review')->name('staff-reports.index');
+    Route::get('staff-reports/{report}', [StaffReportController::class, 'show'])->name('staff-reports.show');
+    Route::post('staff-reports/{report}/review', [StaffReportController::class, 'review'])->middleware('erp.can:staff_reports.review')->name('staff-reports.review');
+
+    // Staff queries (everyone sees their own; HR and admin issue and see all)
+    Route::get('queries', [StaffQueryController::class, 'index'])->name('queries.index');
+    Route::middleware('erp.can:queries.issue')->group(function () {
+        Route::get('queries/create', [StaffQueryController::class, 'create'])->name('queries.create');
+        Route::post('queries', [StaffQueryController::class, 'store'])->name('queries.store');
+        Route::post('queries/{query}/close', [StaffQueryController::class, 'close'])->name('queries.close');
+    });
+    Route::get('queries/{query}', [StaffQueryController::class, 'show'])->name('queries.show');
+    Route::post('queries/{query}/respond', [StaffQueryController::class, 'respond'])->name('queries.respond');
 });

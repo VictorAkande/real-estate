@@ -75,6 +75,15 @@ class StaffController extends Controller
             'role' => ['required', Rule::in(array_keys($this->assignableRoles()))],
             'password' => [$staff ? 'nullable' : 'required', Password::min(8)],
             'is_active' => ['sometimes', 'boolean'],
+            'job_title' => ['nullable', 'string', 'max:255'],
+            'department' => ['nullable', 'string', 'max:255'],
+            'date_employed' => ['nullable', 'date'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'next_of_kin_name' => ['nullable', 'string', 'max:255'],
+            'next_of_kin_phone' => ['nullable', 'string', 'max:30'],
+            'license_number' => ['nullable', 'string', 'max:50'],
+            'license_expiry' => ['nullable', 'date'],
+            'vehicle' => ['nullable', 'string', 'max:255'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

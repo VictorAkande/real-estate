@@ -41,10 +41,45 @@
                 <label class="form-check-label" for="is_active">Account active (can sign in)</label>
             </div>
         </div>
+        <div class="col-12"><hr><h2 class="h6 fw-bold">HR record</h2></div>
+        @foreach ([
+            ['job_title', 'Job title', 'text'],
+            ['department', 'Department', 'text'],
+            ['date_employed', 'Date employed', 'date'],
+            ['address', 'Home address', 'text'],
+            ['next_of_kin_name', 'Next of kin', 'text'],
+            ['next_of_kin_phone', 'Next of kin phone', 'text'],
+        ] as [$field, $label, $type])
+            <div class="col-md-6">
+                <label class="form-label" for="{{ $field }}">{{ $label }}</label>
+                <input class="form-control" type="{{ $type }}" id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $member->{$field} instanceof \Carbon\CarbonInterface ? $member->{$field}->toDateString() : $member->{$field}) }}">
+            </div>
+        @endforeach
+
+        <div class="col-12 erp-driver-fields"><hr><h2 class="h6 fw-bold">Driver details</h2><div class="form-text">For company drivers.</div></div>
+        @foreach ([
+            ['license_number', "Driver's licence number", 'text'],
+            ['license_expiry', 'Licence expiry', 'date'],
+            ['vehicle', 'Vehicle assigned (make and plate)', 'text'],
+        ] as [$field, $label, $type])
+            <div class="col-md-4 erp-driver-fields">
+                <label class="form-label" for="{{ $field }}">{{ $label }}</label>
+                <input class="form-control" type="{{ $type }}" id="{{ $field }}" name="{{ $field }}" value="{{ old($field, $member->{$field} instanceof \Carbon\CarbonInterface ? $member->{$field}->toDateString() : $member->{$field}) }}">
+            </div>
+        @endforeach
+
         <div class="col-12 d-flex gap-2">
             <button class="btn btn-danger">Save</button>
             <a class="btn btn-outline-secondary" href="{{ route('erp.staff.index') }}">Cancel</a>
         </div>
     </form>
 </div>
+<script>
+    (function () {
+        const role = document.getElementById('role');
+        const toggle = () => document.querySelectorAll('.erp-driver-fields').forEach(el => el.style.display = role.value === 'driver' ? '' : 'none');
+        role.addEventListener('change', toggle);
+        toggle();
+    })();
+</script>
 @endsection

@@ -70,5 +70,19 @@ what is set in `config/erp.php` under `permissions`; the MD can always do everyt
   (PDF, email, QR verification). Layouts are in `resources/views/erp/pdf`.
 - Payment defaulters and sales performance reports
 
-Next phase: HR records, attendance sign-in/out, site stock inventory, drivers,
-staff weekly reports and queries.
+### Phase 2 features
+
+- **Attendance:** staff sign in and out from their dashboard, or at the front-desk
+  kiosk (the Attendance account) with their own email and password. The MD sees who
+  is in today, live; HR sees daily records and each person's month. Sign-ins after
+  `ERP_LATE_AFTER` are marked late. Times use `ERP_TIMEZONE` (default Africa/Lagos).
+- **HR records:** job title, department, date employed, next of kin, plus driver
+  licence, expiry and vehicle. Separate views for all staff, managers and drivers;
+  licences expiring within 30 days are flagged.
+- **Site stock inventory:** construction sites with a supervisor; materials received
+  and issued, stock on hand, low-stock warnings. Issuing more than is on hand is
+  refused, and issues must say what they are for. Supervisors see only their sites.
+- **Weekly reports:** staff submit one per week; managers, HR and admin see who has
+  submitted and mark reports reviewed (reviewed reports are locked).
+- **Staff queries:** HR or admin issue a query with a response date; the staff member
+  answers it from their dashboard; HR closes it with the outcome.

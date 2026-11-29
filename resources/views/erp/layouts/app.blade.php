@@ -2,7 +2,7 @@
     $me = auth('erp')->user();
     $nav = [
         'Overview' => [
-            ['Dashboard', 'erp.dashboard', 'erp.dashboard', true],
+            ['Dashboard', 'erp.dashboard', 'erp.dashboard', $me->role !== 'attendance'],
         ],
         'Property & Allocation' => [
             ['Estates', 'erp.estates.index', 'erp.estates.*', $me->allows('estates.view')],
@@ -13,6 +13,23 @@
             ['Transactions & Bank Tellers', 'erp.payments.index', 'erp.payments.*', $me->allows('payments.view')],
             ['Generated Documents', 'erp.documents.index', 'erp.documents.*', $me->allows('documents.manage')],
             ['Payment Defaulters', 'erp.reports.defaulters', 'erp.reports.defaulters', $me->allows('reports.defaulters')],
+        ],
+        'Site Stock Inventory' => [
+            ['Sites & Stock', 'erp.sites.index', 'erp.sites.*', $me->allows('stock.manage') || $me->allows('stock.record')],
+            ['Materials', 'erp.materials.index', 'erp.materials.*', $me->allows('stock.manage') || $me->allows('stock.record')],
+        ],
+        'Human Resources' => [
+            ['Staff Records', 'erp.hr.staff', 'erp.hr.staff|erp.hr.show', $me->allows('hr.view')],
+            ['Managers', 'erp.hr.managers', 'erp.hr.managers', $me->allows('hr.view')],
+            ['Company Drivers', 'erp.hr.drivers', 'erp.hr.drivers', $me->allows('hr.view')],
+            ['Staff Attendance', 'erp.attendance.index', 'erp.attendance.index', $me->allows('attendance.view')],
+            ['Attendance Kiosk', 'erp.attendance.kiosk', 'erp.attendance.kiosk', $me->allows('attendance.kiosk')],
+            ['Staff Weekly Reports', 'erp.staff-reports.index', 'erp.staff-reports.index', $me->allows('staff_reports.review')],
+            ['Staff Queries', 'erp.queries.index', 'erp.queries.*', $me->allows('queries.issue')],
+        ],
+        'My Work' => [
+            ['My Weekly Reports', 'erp.staff-reports.mine', 'erp.staff-reports.mine', $me->takesAttendance()],
+            ['My Queries', 'erp.queries.index', 'erp.queries.*', $me->takesAttendance() && ! $me->allows('queries.issue')],
         ],
         'Management' => [
             ['Sales Performance', 'erp.reports.sales', 'erp.reports.sales', $me->allows('reports.sales')],
