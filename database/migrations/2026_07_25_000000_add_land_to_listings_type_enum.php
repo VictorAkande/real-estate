@@ -10,6 +10,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return;
+        }
+
         DB::statement("ALTER TABLE listings MODIFY listing_type ENUM('sale', 'rent', 'shortlet', 'land') NOT NULL");
     }
 
@@ -18,6 +22,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return;
+        }
+
         DB::statement("ALTER TABLE listings MODIFY listing_type ENUM('sale', 'rent', 'shortlet') NOT NULL");
     }
 };

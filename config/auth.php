@@ -40,6 +40,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Worlden Settlers ERP staff (separate accounts, separate login at /erp/login).
+        'erp' => [
+            'driver' => 'session',
+            'provider' => 'erp_staff',
+        ],
     ],
 
     /*
@@ -63,6 +69,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),
+        ],
+
+        'erp_staff' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Erp\Staff::class,
         ],
 
         // 'users' => [
