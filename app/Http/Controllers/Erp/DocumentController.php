@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Erp;
 use App\Http\Controllers\Controller;
 use App\Mail\Erp\DocumentMail;
 use App\Models\Erp\Document;
+use App\Models\Erp\EmailLog;
 use App\Models\Erp\Purchase;
 use App\Support\Erp\PdfFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -63,11 +63,14 @@ class DocumentController extends Controller
             return back()->withErrors(['email' => 'The client has no email address. Add one on their record first.']);
         }
 
-        try {
-            Mail::to($email)->send(new DocumentMail($document));
-        } catch (\Throwable $e) {
-            report($e);
+        $sent = EmailLog::send(new DocumentMail($document), $email, [
+            'kind' => 'document',
+            'client_id' => $document->purchase->client_id,
+            'payment_id' => null,
+            'document_id' => $document->id,
+        ]);
 
+        if (! $sent) {
             return back()->withErrors(['email' => "The document could not be emailed to {$email}. Check the mail settings and try again."]);
         }
 

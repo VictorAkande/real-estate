@@ -69,6 +69,7 @@ what is set in `config/erp.php` under `permissions`; the MD can always do everyt
 - Offer Letter, Final Letter of Allocation, Deed of Assignment, Land Agreement
   (PDF, email, QR verification). Layouts are in `resources/views/erp/pdf`.
 - Payment defaulters and sales performance reports
+- Payment Reporters: a log of every receipt and document emailed to clients, sent or failed
 
 ### Phase 2 features
 

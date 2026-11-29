@@ -298,6 +298,38 @@ class ErpWorkflowTest extends TestCase
 
         $this->assertSame(1, Payment::count());
         $this->assertNull(Payment::first()->emailed_at);
+
+        $log = \App\Models\Erp\EmailLog::sole();
+        $this->assertSame('failed', $log->status);
+        $this->assertStringContainsString('SMTP down', $log->error);
+    }
+
+    public function test_payment_reporters_lists_every_email_sent(): void
+    {
+        Mail::fake();
+        $purchase = $this->purchase();
+        $accountant = Staff::factory()->role('accountant')->create();
+
+        $this->actingAs($accountant, 'erp')->post("/erp/purchases/{$purchase->id}/payments", [
+            'amount' => 1000000, 'payment_date' => now()->toDateString(), 'method' => 'cash', 'email_receipt' => 1,
+        ]);
+        $payment = Payment::sole();
+        $this->post("/erp/payments/{$payment->id}/email");
+
+        $this->actingAs($this->md, 'erp')->post("/erp/purchases/{$purchase->id}/documents", ['type' => 'offer_letter']);
+        $this->post('/erp/documents/'.Document::sole()->id.'/email');
+
+        $logs = \App\Models\Erp\EmailLog::orderBy('id')->get();
+        $this->assertSame(['receipt', 'receipt', 'document'], $logs->pluck('kind')->all());
+        $this->assertTrue($logs->every(fn ($l) => $l->status === 'sent' && $l->recipient === 'adaeze@example.com' && $l->client_id === $purchase->client_id));
+        $this->assertSame($accountant->id, $logs[0]->sent_by);
+        $this->assertStringContainsString($payment->receipt_no, $logs[0]->subject);
+
+        $this->get('/erp/reports/emails')->assertOk()->assertSee('Receipt '.$payment->receipt_no)->assertSee('Offer Letter');
+        $this->get('/erp/reports/emails?kind=document')->assertOk()->assertDontSee('Receipt '.$payment->receipt_no);
+
+        $this->actingAs($accountant, 'erp')->get('/erp/reports/emails')->assertOk();
+        $this->actingAs(Staff::factory()->role('driver')->create(), 'erp')->get('/erp/reports/emails')->assertForbidden();
     }
 
     public function test_tellers_are_private(): void

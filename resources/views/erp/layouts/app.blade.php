@@ -13,6 +13,7 @@
             ['Transactions & Bank Tellers', 'erp.payments.index', 'erp.payments.*', $me->allows('payments.view')],
             ['Generated Documents', 'erp.documents.index', 'erp.documents.*', $me->allows('documents.manage')],
             ['Payment Defaulters', 'erp.reports.defaulters', 'erp.reports.defaulters', $me->allows('reports.defaulters')],
+            ['Payment Reporters', 'erp.reports.emails', 'erp.reports.emails', $me->allows('payments.view') || $me->allows('documents.manage')],
         ],
         'Site Stock Inventory' => [
             ['Sites & Stock', 'erp.sites.index', 'erp.sites.*', $me->allows('stock.manage') || $me->allows('stock.record')],

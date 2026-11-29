@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Erp;
 
 use App\Http\Controllers\Controller;
 use App\Mail\Erp\ReceiptMail;
+use App\Models\Erp\EmailLog;
 use App\Models\Erp\Estate;
 use App\Models\Erp\Payment;
 use App\Models\Erp\Purchase;
@@ -11,7 +12,6 @@ use App\Support\Erp\PdfFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -128,11 +128,13 @@ class PaymentController extends Controller
             return 'The client has no email address, so the receipt was not emailed.';
         }
 
-        try {
-            Mail::to($email)->send(new ReceiptMail($payment));
-        } catch (\Throwable $e) {
-            report($e);
+        $sent = EmailLog::send(new ReceiptMail($payment), $email, [
+            'kind' => 'receipt',
+            'client_id' => $payment->purchase->client_id,
+            'payment_id' => $payment->id,
+        ]);
 
+        if (! $sent) {
             return "The receipt could not be emailed to {$email}. Check the mail settings, then use Email to client.";
         }
 

@@ -128,6 +128,7 @@ Route::middleware(['auth:erp', 'erp.active'])->group(function () {
 
     // Reports
     Route::get('reports/defaulters', [ReportController::class, 'defaulters'])->middleware('erp.can:reports.defaulters')->name('reports.defaulters');
+    Route::get('reports/emails', [ReportController::class, 'emails'])->middleware('erp.can:payments.view|documents.manage')->name('reports.emails');
     Route::get('reports/sales', [ReportController::class, 'sales'])->middleware('erp.can:reports.sales')->name('reports.sales');
 
     // ---- Phase 2 ----------------------------------------------------------
