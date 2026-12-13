@@ -33,7 +33,8 @@ class StaffController extends Controller
     {
         $data = $this->validated($request);
 
-        Staff::create($data);
+        // HR chose this password, so the new staff member picks their own at first login.
+        Staff::create([...$data, 'must_change_password' => true]);
 
         return redirect()->route('erp.staff.index')->with('status', "Account created for {$data['name']}. Share the password with them privately.");
     }
@@ -53,6 +54,11 @@ class StaffController extends Controller
 
         if (blank($data['password'] ?? null)) {
             unset($data['password']);
+        }
+
+        // A password HR resets for someone else must be replaced at their next login.
+        if (isset($data['password']) && ! $staff->is(Auth::guard('erp')->user())) {
+            $data['must_change_password'] = true;
         }
 
         if ($staff->is(Auth::guard('erp')->user())) {

@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'two_factor_authority' => EnsureIsTwoFactorAuthority::class,
             'erp.can' => EnsureErpPermission::class,
             'erp.active' => EnsureErpStaffIsActive::class,
+            'erp.password' => \App\Http\Middleware\EnsureErpPasswordIsChanged::class,
         ]);
 
         // Send signed-out ERP visitors to the ERP login, everyone else to the site login.

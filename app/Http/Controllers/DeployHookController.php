@@ -37,7 +37,7 @@ class DeployHookController extends Controller
         } else {
             // The command's output lists the password, so it is not returned here.
             $result['testers'] = Artisan::call('erp:testers', ['--password' => $password]) === 0
-                ? 'ok: one tester.<role>@worlden.test per role, password from ERP_TESTER_PASSWORD'
+                ? 'ok: one account per role (real emails from erp.role_emails, else tester.<role>@worlden.test); only accounts still on the starting password were reset'
                 : 'failed: ERP_TESTER_PASSWORD must be at least 8 characters';
         }
 

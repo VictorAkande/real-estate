@@ -7,10 +7,12 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 /**
- * Creates one tester account per ERP role, each with a strong random password
- * that is shown once. Run it again to reset the testers' passwords, and with
- * --remove to delete them when testing is done. --password gives every tester
- * that one password instead (the deploy hook uses ERP_TESTER_PASSWORD).
+ * Creates one account per ERP role, each with a strong random password that
+ * is shown once. Roles listed in erp.role_emails get that real email; the
+ * rest get tester.<role>@<domain>. Every account must choose its own password
+ * at first sign-in; running the command again resets only accounts that have
+ * not done so yet. --password gives them all that one password instead (the
+ * deploy hook uses ERP_TESTER_PASSWORD). --remove deletes the tester.* accounts.
  */
 class ErpTesters extends Command
 {
@@ -56,24 +58,52 @@ class ErpTesters extends Command
 
         $rows = [];
 
-        foreach (Staff::roles() as $role => $label) {
-            $email = 'tester.'.str_replace('_', '-', $role).'@'.$domain;
-            $password = $shared !== '' ? $shared : Str::password(14, symbols: false);
+        $roleEmails = config('erp.role_emails', []);
 
-            $staff = Staff::firstOrNew(['email' => $email]);
+        foreach (Staff::roles() as $role => $label) {
+            $testerEmail = 'tester.'.str_replace('_', '-', $role).'@'.$domain;
+            $isReal = isset($roleEmails[$role]);
+            $email = $isReal ? $roleEmails[$role] : $testerEmail;
+
+            $staff = Staff::where('email', $email)->first();
+            $handedOver = false;
+
+            // A role that now has a real email takes over its old tester account, keeping its data.
+            if (! $staff && $isReal) {
+                $staff = Staff::where('email', $testerEmail)->first();
+                $handedOver = $staff !== null;
+            }
+
+            // Never overwrite a password the owner chose themselves.
+            if ($staff && ! $handedOver && ! $staff->must_change_password) {
+                $rows[] = [$label, $email, '(kept: owner set their own)'];
+
+                continue;
+            }
+
+            $password = $shared !== '' ? $shared : Str::password(14, symbols: false);
+            $staff ??= new Staff;
+
+            if (! $staff->exists || $handedOver || ! $isReal) {
+                $staff->fill([
+                    'name' => $isReal ? $label : "Tester {$label}",
+                    'job_title' => $isReal ? $label : "{$label} (test account)",
+                ]);
+            }
+
             $staff->fill([
-                'name' => "Tester {$label}",
+                'email' => $email,
                 'role' => $role,
                 'password' => $password,
+                'must_change_password' => true,
                 'is_active' => true,
-                'job_title' => "{$label} (test account)",
             ])->save();
 
             $rows[] = [$label, $email, $password];
         }
 
         $this->table(['Role', 'Email', 'Password'], $rows);
-        $this->warn('Passwords are shown only now. Run this command again to set new ones.');
+        $this->warn('Passwords are shown only now. Each person must choose their own at first sign-in; after that this command leaves their password alone.');
         $this->line('Sign in at '.route('erp.login').'. Remove the testers with: php artisan erp:testers --remove');
 
         return self::SUCCESS;

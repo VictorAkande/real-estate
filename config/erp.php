@@ -113,9 +113,23 @@ return [
     'late_after' => env('ERP_LATE_AFTER', '09:00'),
 
     /*
-    | Shared password for the tester accounts (tester.<role>@worlden.test).
-    | When set, every deploy creates the testers with this password, or resets
-    | them to it. Set ERP_TESTER_PASSWORD= (empty) to stop deploys creating testers.
+    | Real sign-in emails for roles that have one. erp:testers (run on every
+    | deploy) gives these roles this email instead of tester.<role>@worlden.test,
+    | renaming the old tester account if it exists so its data is kept.
+    */
+    'role_emails' => [
+        'md' => 'wsdirector01@gmail.com',
+        'secretary' => 'secretarydepartment01@gmail.com',
+        'head_admin' => 'worldensettlerhq@gmail.com',
+        'hr' => 'worldensettlerservices@gmail.com',
+        'accountant' => 'worldensettlerproperties@gmail.com',
+    ],
+
+    /*
+    | Starting password for the role accounts above and the tester accounts.
+    | Every deploy creates missing accounts with it, and resets it only on
+    | accounts whose owner has not yet chosen their own password (they must on
+    | first login). Set ERP_TESTER_PASSWORD= (empty) to stop deploys doing this.
     */
     'tester_password' => env('ERP_TESTER_PASSWORD', '12345678'),
 
