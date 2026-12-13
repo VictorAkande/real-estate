@@ -134,23 +134,28 @@ class ErpAuthTest extends TestCase
 
         $this->artisan('erp:testers')->assertSuccessful();
 
-        $testers = Staff::where('email', 'like', 'tester.%@worlden.test')->get();
-        $this->assertCount(count(config('erp.roles')), $testers);
-        $this->assertEqualsCanonicalizing(array_keys(config('erp.roles')), $testers->pluck('role')->all());
-        $this->assertTrue($testers->every->is_active);
-        $this->assertNotNull(Staff::where('email', 'tester.head-admin@worlden.test')->first());
+        $accounts = Staff::whereKeyNot($real->id)->get();
+        $this->assertCount(count(config('erp.roles')), $accounts);
+        $this->assertEqualsCanonicalizing(array_keys(config('erp.roles')), $accounts->pluck('role')->all());
+        $this->assertTrue($accounts->every->is_active);
+        $this->assertTrue($accounts->every->must_change_password);
+        $this->assertSame('md', Staff::where('email', 'wsdirector01@gmail.com')->value('role'));
+        $this->assertSame('head_admin', Staff::where('email', 'worldensettlerhq@gmail.com')->value('role'));
+        $this->assertNotNull(Staff::where('email', 'tester.driver@worlden.test')->first());
+        $this->assertNull(Staff::where('email', 'tester.md@worlden.test')->first());
 
         // Running again resets passwords instead of duplicating accounts.
-        $before = Staff::where('email', 'tester.md@worlden.test')->value('password');
+        $before = Staff::where('email', 'tester.driver@worlden.test')->value('password');
         $this->artisan('erp:testers')->assertSuccessful();
         $this->assertSame(count(config('erp.roles')) + 1, Staff::count());
-        $this->assertNotSame($before, Staff::where('email', 'tester.md@worlden.test')->value('password'));
+        $this->assertNotSame($before, Staff::where('email', 'tester.driver@worlden.test')->value('password'));
 
         $this->artisan('erp:testers --remove')
-            ->expectsConfirmation('Delete 10 tester accounts ending in @worlden.test? Their attendance, reports and queries are deleted too.', 'yes')
+            ->expectsConfirmation('Delete 5 tester accounts ending in @worlden.test? Their attendance, reports and queries are deleted too.', 'yes')
             ->assertSuccessful();
 
-        $this->assertSame(1, Staff::count());
+        // Only the tester.* accounts go; the real role accounts stay.
+        $this->assertSame(1 + count(config('erp.role_emails')), Staff::count());
         $this->assertTrue($real->fresh()->exists);
     }
 
@@ -158,10 +163,81 @@ class ErpAuthTest extends TestCase
     {
         $this->artisan('erp:testers --domain=example.org')->assertSuccessful();
 
-        $staff = Staff::where('email', 'tester.accountant@example.org')->sole();
+        $staff = Staff::where('email', 'tester.driver@example.org')->sole();
         $staff->update(['password' => 'known-pass-123']);
 
-        $this->post('/erp/login', ['email' => 'tester.accountant@example.org', 'password' => 'known-pass-123'])->assertRedirect('/erp');
+        $this->post('/erp/login', ['email' => 'tester.driver@example.org', 'password' => 'known-pass-123'])->assertRedirect('/erp');
         $this->assertAuthenticatedAs($staff, 'erp');
+    }
+
+    public function test_real_role_email_takes_over_the_old_tester_account(): void
+    {
+        $old = Staff::factory()->role('md')->create(['email' => 'tester.md@worlden.test', 'name' => 'Tester Managing Director']);
+
+        $this->artisan('erp:testers --password=12345678')->assertSuccessful();
+
+        $old->refresh();
+        $this->assertSame('wsdirector01@gmail.com', $old->email);
+        $this->assertSame('Managing Director', $old->name);
+        $this->assertTrue($old->must_change_password);
+        $this->assertSame(1, Staff::where('role', 'md')->count());
+    }
+
+    public function test_first_login_forces_a_password_change_before_anything_else(): void
+    {
+        $this->artisan('erp:testers --password=12345678')->assertSuccessful();
+
+        $this->post('/erp/login', ['email' => 'wsdirector01@gmail.com', 'password' => '12345678'])->assertRedirect('/erp');
+
+        $this->get('/erp')->assertRedirect('/erp/account/password');
+        $this->get('/erp/clients')->assertRedirect('/erp/account/password');
+        $this->get('/erp/account/password')->assertOk()->assertSee('choose your own password');
+
+        // The new password must differ from the starting one.
+        $this->put('/erp/account/password', [
+            'current_password' => '12345678',
+            'password' => '12345678',
+            'password_confirmation' => '12345678',
+        ])->assertSessionHasErrors('password');
+
+        $this->put('/erp/account/password', [
+            'current_password' => '12345678',
+            'password' => 'my-own-pass-1',
+            'password_confirmation' => 'my-own-pass-1',
+        ])->assertRedirect('/erp');
+
+        $this->get('/erp')->assertOk();
+
+        $md = Staff::where('email', 'wsdirector01@gmail.com')->sole();
+        $this->assertFalse($md->must_change_password);
+
+        // Later deploys leave a password the owner chose alone.
+        $this->artisan('erp:testers --password=12345678')->assertSuccessful();
+        $this->assertTrue(password_verify('my-own-pass-1', $md->fresh()->password));
+        $this->assertFalse($md->fresh()->must_change_password);
+    }
+
+    public function test_signing_out_is_allowed_before_the_password_is_changed(): void
+    {
+        $staff = Staff::factory()->create(['must_change_password' => true]);
+
+        $this->actingAs($staff, 'erp')->post('/erp/logout')->assertRedirect('/erp/login');
+        $this->assertGuest('erp');
+    }
+
+    public function test_hr_set_passwords_must_be_changed_at_next_login(): void
+    {
+        $hr = Staff::factory()->role('hr')->create();
+        $this->actingAs($hr, 'erp');
+
+        $this->post('/erp/staff', [
+            'name' => 'New Driver',
+            'email' => 'newdriver@example.com',
+            'role' => 'driver',
+            'password' => 'given-pass-1',
+            'is_active' => 1,
+        ])->assertRedirect('/erp/staff');
+
+        $this->assertTrue(Staff::where('email', 'newdriver@example.com')->sole()->must_change_password);
     }
 }

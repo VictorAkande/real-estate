@@ -18,6 +18,7 @@ class Staff extends Authenticatable
         'phone',
         'role',
         'password',
+        'must_change_password',
         'is_active',
         'job_title',
         'department',
@@ -39,6 +40,7 @@ class Staff extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
             'date_employed' => 'date',

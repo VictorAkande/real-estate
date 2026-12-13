@@ -45,13 +45,14 @@ class DeployHookTest extends TestCase
         $response = $this->postJson(self::URL, [], ['X-Deploy-Token' => 'right-token'])->assertOk();
 
         $this->assertStringNotContainsString('12345678', $response->getContent());
-        $this->assertSame(count(config('erp.roles')), Staff::where('email', 'like', 'tester.%@worlden.test')->count());
+        $this->assertSame(count(config('erp.roles')), Staff::count());
+        $this->assertSame(count(config('erp.roles')) - count(config('erp.role_emails')), Staff::where('email', 'like', 'tester.%@worlden.test')->count());
 
         // A second deploy resets rather than duplicates.
         $this->postJson(self::URL, [], ['X-Deploy-Token' => 'right-token'])->assertOk();
         $this->assertSame(count(config('erp.roles')), Staff::count());
 
-        $this->post('/erp/login', ['email' => 'tester.accountant@worlden.test', 'password' => '12345678'])
+        $this->post('/erp/login', ['email' => 'worldensettlerproperties@gmail.com', 'password' => '12345678'])
             ->assertRedirect('/erp');
     }
 

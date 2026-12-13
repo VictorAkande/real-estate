@@ -43,7 +43,7 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('verify/document/{token}', [VerificationController::class, 'document'])->name('verify.document');
 });
 
-Route::middleware(['auth:erp', 'erp.active'])->group(function () {
+Route::middleware(['auth:erp', 'erp.active', 'erp.password'])->group(function () {
     Route::post('logout', [AuthController::class, 'destroy'])->name('logout');
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
